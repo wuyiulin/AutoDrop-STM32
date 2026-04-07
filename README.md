@@ -24,7 +24,7 @@
 ## 1. 刪除舊 build
 rm -rf build
 
-## 2.  及 殺掉殘留的 OpenOCD 防止 Port 佔用
+## 2. 殺掉殘留的 OpenOCD 防止 Port 佔用
 sudo killall -9 openocd || true
 
 ## 3. 產生編譯配置
