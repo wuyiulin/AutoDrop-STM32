@@ -8,6 +8,7 @@
 #include "button.h"
 #include "lcd2004.h"
 #include "adc.h"
+#include "iwdg.h"
 #include <stdio.h>
 
 /* Private variables ---------------------------------------------------------*/
@@ -18,7 +19,8 @@ typedef enum {
 } AppState;
 static AppState state = STATE_MAIN;
 static uint8_t target_humidity = 60;
-static uint8_t current_humidity = 55;  // 之後換成 ADC
+static uint8_t current_humidity = 55; 
+static uint8_t pumpWorkTime = 10;
 /* USER CODE END Variables */
 
 osThreadId_t defaultTaskHandle;
@@ -92,6 +94,7 @@ void DisplayTask(void *argument)
       LCD_SetCursor(1, 0);
       LCD_SendString(buf);
     }
+    HAL_IWDG_Refresh(&hiwdg);
     osDelay(200);
   }
 }
@@ -111,6 +114,7 @@ void ButtonTask(void *argument)
       if (dn  == BTN_SHORT && target_humidity > 0)   target_humidity--;
       if (set == BTN_SHORT) state = STATE_MAIN;
     }
+    HAL_IWDG_Refresh(&hiwdg);
     osDelay(50);
   }
 }
@@ -125,9 +129,30 @@ void SensorTask(void *argument)
     HAL_ADC_Stop(&hadc1);
     
     // STM32F103 ADC 是 12-bit，範圍 0-4095
-    // 換算成 0-100% 濕度
+    // 電阻式 100 是 Open, 0 是 short -> 換算成 0 - 100% 濕度
     current_humidity = (uint8_t)(100 - (raw * 100) / 4095);
     
+    // 連續三次低於目標濕度就觸發幫浦
+    static uint8_t low_count = 0;
+    if (current_humidity < target_humidity) 
+    {
+      low_count++;
+      if (low_count >= 3) 
+      {
+        low_count = 0;
+        // 開馬達 10 秒
+        HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_RESET);
+        for(int i = 0; i < pumpWorkTime; i++) 
+        {
+          HAL_IWDG_Refresh(&hiwdg);
+          osDelay(1000);
+        }
+        HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, GPIO_PIN_SET);
+      }
+    } else {
+      low_count = 0;  // 濕度正常就重置計數
+    }
+    HAL_IWDG_Refresh(&hiwdg);
     osDelay(1000);
   }
 }

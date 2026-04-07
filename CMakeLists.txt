@@ -58,6 +58,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 	Core/Src/marquee.c
     Core/Src/button.c
     Core/Src/adc.c
+    Core/Src/iwdg.c
     # Add user sources here
 )
 

@@ -1,4 +1,5 @@
 /build/
+/Core/Src/frertos_backup.c
 *.o
 *.d
 *.elf
